@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turbo Frog Crossing | Logiscool Game by Adam</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            scool: {
+              dark: '#250e3d',
+              purple: '#3b185f',
+              accent: '#7a28cb',
+              pink: '#d926a9',
+            },
+            road: {
+              asphalt: '#3e4656',
+              dark: '#2f3644',
+              median: '#5c7273',
+              stripe: '#8f9bb3',
+            },
+            frog: {
+              main: '#48a832',
+              belly: '#8ce374',
+              dark: '#245c17',
+            },
+            ginger: {
+              main: '#b5743c',
+              dark: '#855022',
+            }
+          },
+          animation: {
+            'float': 'float 3s ease-in-out infinite',
+            'pulse-glow': 'pulseGlow 2s infinite',
+            'drive-left': 'driveLeft 7s linear infinite',
+            'drive-left-fast': 'driveLeft 5.2s linear infinite',
+            'drive-right': 'driveRight 6s linear infinite',
+            'drive-right-fast': 'driveRight 4.6s linear infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-8px)' },
+            },
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 20px rgba(72, 168, 50, 0.6), 0 0 40px rgba(217, 38, 169, 0.3)' },
+              '50%': { boxShadow: '0 0 32px rgba(72, 168, 50, 0.95), 0 0 60px rgba(217, 38, 169, 0.5)' },
+            },
+            driveLeft: {
+              '0%': { transform: 'translateX(110vw)' },
+              '100%': { transform: 'translateX(-220px)' },
+            },
+            driveRight: {
+              '0%': { transform: 'translateX(-220px)' },
+              '100%': { transform: 'translateX(110vw)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Arcade Styling & Road Textures */
+    body {
+      background-color: #190a29;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .road-lane {
+      background-color: #3e4656;
+      position: relative;
+    }
+
+    .road-dashed-line {
+      background-image: linear-gradient(to right, #94a3b8 55%, transparent 55%);
+      background-size: 64px 6px;
+      background-repeat: repeat-x;
+      height: 6px;
+    }
+
+    .arcade-card {
+      background: linear-gradient(145deg, rgba(59, 24, 95, 0.72), rgba(31, 13, 52, 0.92));
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      backdrop-filter: blur(10px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .arcade-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(140, 227, 116, 0.55);
+      box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    .keycap {
+      box-shadow: 0 5px 0 #1e1b4b, 0 8px 15px rgba(0,0,0,0.45);
+      transition: all 0.1s ease;
+    }
+
+    .keycap:active, .keycap.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1e1b4b, 0 3px 6px rgba(0,0,0,0.45);
+      background-color: #48a832;
+      color: #ffffff;
+      border-color: #8ce374;
+    }
+
+    /* City rooftop pattern matching screenshot */
+    .city-rooftops-top {
+      background: linear-gradient(90deg, 
+        #686b7a 0%, #686b7a 14%, 
+        #454b59 14%, #454b59 35%, 
+        #8e929e 35%, #8e929e 54%, 
+        #7d5364 54%, #7d5364 74%, 
+        #755b7a 74%, #755b7a 93%, 
+        #7d6b66 93%, #7d6b66 100%);
+      border-bottom: 4px solid #cbd5e1;
+    }
+
+    .city-rooftops-bottom {
+      background: linear-gradient(90deg, 
+        #968168 0%, #968168 27%, 
+        #4e5463 27%, #4e5463 60%, 
+        #7d8ca8 60%, #7d8ca8 92%, 
+        #8c7965 92%, #8c7965 100%);
+      border-top: 4px solid #cbd5e1;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-frog-main selection:text-white">
+
+  <!-- Top Navigation Bar (Inspired by Scoolcode Purple Header) -->
+  <header class="sticky top-0 z-50 bg-scool-purple/95 backdrop-blur-md border-b border-purple-500/30 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Mini Frog Badge -->
+        <div class="w-10 h-10 rounded-full bg-scool-accent/40 border border-purple-400/40 flex items-center justify-center shadow-inner">
+          <svg viewBox="0 0 64 64" class="w-8 h-8" aria-hidden="true">
+            <ellipse cx="32" cy="40" rx="18" ry="15" fill="#48a832" stroke="#16380e" stroke-width="3"/>
+            <ellipse cx="34" cy="43" rx="12" ry="10" fill="#8ce374"/>
+            <circle cx="24" cy="24" r="7" fill="#48a832" stroke="#16380e" stroke-width="3"/>
+            <circle cx="38" cy="24" r="7" fill="#48a832" stroke="#16380e" stroke-width="3"/>
+            <circle cx="24" cy="24" r="3.5" fill="#fde047"/>
+            <circle cx="38" cy="24" r="3.5" fill="#fde047"/>
+            <circle cx="24" cy="24" r="1.5" fill="#000"/>
+            <circle cx="38" cy="24" r="1.5" fill="#000"/>
+            <path d="M18 19 L29 22 M44 19 L33 22" stroke="#16380e" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-bold text-lg sm:text-xl tracking-wide text-white block leading-none">
+            TURBO FROG CROSSING
+          </span>
+          <span class="text-xs text-purple-200 font-medium">
+            Created by <strong class="text-frog-belly">Adam</strong> • Logiscool Scoolcode
+          </span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-purple-100">
+        <a href="#how-to-play" class="hover:text-frog-belly transition-colors">How to Play</a>
+        <a href="#powerup" class="hover:text-amber-300 transition-colors">Speed Boost</a>
+        <a href="#traffic" class="hover:text-rose-300 transition-colors">Cars</a>
+        <a href="#mini-demo" class="hover:text-cyan-300 transition-colors">Interactive Demo</a>
+      </nav>
+
+      <!-- Direct Launch Button in Header -->
+      <a href="https://scoolcode.com/ide/6adc987b32eae22ee0fd05d3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6adc987b32eae22ee0fd05d3"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="inline-flex items-center gap-2 bg-gradient-to-r from-frog-main to-emerald-500 hover:from-emerald-400 hover:to-frog-main text-white font-display font-bold text-sm sm:text-base px-4 py-2 rounded-full shadow-md transition-all transform hover:scale-105 active:scale-95">
+        <span>Play on Scoolcode</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Section with Animated 4-Lane Highway Banner -->
+  <section class="relative pt-10 pb-14 sm:pt-14 sm:pb-20 overflow-hidden">
+    <!-- Subtle background radial glow -->
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-800/40 via-scool-dark to-[#190a29] -z-10"></div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+      <!-- Creator Pill -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-900/70 border border-purple-400/30 text-purple-100 text-xs sm:text-sm font-semibold mb-6 shadow-md">
+        <span class="w-2.5 h-2.5 rounded-full bg-frog-belly animate-ping"></span>
+        <span>Official Game Guide • Made by Adam on Logiscool</span>
+      </div>
+
+      <h1 class="font-display font-bold text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white mb-5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
+        Dodge Traffic. Grab the <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-amber-500">Gingerbread</span>. Beat Every Level!
+      </h1>
+
+      <p class="max-w-2xl mx-auto text-base sm:text-lg text-purple-100/90 leading-relaxed mb-8">
+        Welcome to <strong class="text-white">Adam’s</strong> arcade road-crossing challenge! Guide the determined green frog across four busy highway lanes, collect random <strong class="text-amber-300">Gingerbread Men</strong> for a burst of speed, and reach the top edge to advance to faster, harder levels.
+      </p>
+
+      <!-- Primary Call to Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+        <a href="https://scoolcode.com/ide/6adc987b32eae22ee0fd05d3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6adc987b32eae22ee0fd05d3"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-gradient-to-r from-frog-main via-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-frog-main text-white font-display font-bold text-lg sm:text-xl px-8 py-4 rounded-2xl animate-pulse-glow transition-all transform hover:scale-105 active:scale-95">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span>Launch Game on Scoolcode</span>
+        </a>
+
+        <a href="#mini-demo"
+           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-scool-purple/90 hover:bg-purple-800 border border-purple-400/40 text-white font-display font-semibold text-base sm:text-lg px-7 py-4 rounded-2xl transition-all">
+          <span>Try Mini Simulator</span>
+          <span class="text-xs font-mono bg-purple-950/80 px-2 py-0.5 rounded text-purple-200 border border-purple-500/30">↑ ↓ ← →</span>
+        </a>
+      </div>
+
+      <!-- Visual Recreation of Adam's Game Stage (Live Animated Banner) -->
+      <div class="max-w-4xl mx-auto rounded-2xl overflow-hidden border-4 border-scool-purple shadow-[0_20px_50px_rgba(0,0,0,0.75)] bg-road-asphalt text-left relative">
+        <!-- Scoolcode-style Top Bar -->
+        <div class="bg-scool-purple px-4 py-2 flex items-center justify-between border-b border-purple-950">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-scool-pink"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+            <span class="w-3 h-3 rounded-full bg-frog-main"></span>
+            <span class="ml-2 font-mono text-xs text-purple-200">scoolcode.com • Adam's Project</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="bg-black/80 text-white font-mono text-xs px-2.5 py-1 rounded">lives: 3</span>
+            <span class="bg-black/80 text-frog-belly font-mono text-xs px-2.5 py-1 rounded">level: 0 → ∞</span>
+          </div>
+        </div>
+
+        <!-- Top City Rooftops -->
+        <div class="h-10 city-rooftops-top w-full"></div>
+
+        <!-- Upper 2 Lanes (Cars moving Left) -->
+        <div class="road-lane h-16 flex items-center overflow-hidden">
+          <!-- Black & Orange Car -->
+          <div class="animate-drive-left">
+            <svg width="110" height="46" viewBox="0 0 120 50" aria-label="Black and Orange Sports Car">
+              <!-- Headlight beams -->
+              <polygon points="15,10 0,2 0,48 15,40" fill="rgba(254, 240, 138, 0.25)"/>
+              <!-- Spoiler -->
+              <rect x="108" y="8" width="6" height="34" rx="2" fill="#f97316"/>
+              <!-- Car Body -->
+              <rect x="14" y="9" width="96" height="32" rx="10" fill="#18181b" stroke="#09090b" stroke-width="2"/>
+              <!-- Orange Racing Stripes -->
+              <rect x="16" y="19" width="92" height="4" fill="#ea580c"/>
+              <rect x="16" y="27" width="92" height="4" fill="#ea580c"/>
+              <!-- Windshield & Rear Window -->
+              <path d="M40 13 L56 15 L56 35 L40 37 Z" fill="#334155"/>
+              <path d="M84 15 L96 13 L96 37 L84 35 Z" fill="#334155"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="road-lane"><div class="road-dashed-line"></div></div>
+
+        <div class="road-lane h-16 flex items-center overflow-hidden relative">
+          <!-- Gingerbread Man Powerup -->
+          <div class="absolute left-[62%] z-10 animate-float">
+            <svg width="42" height="48" viewBox="0 0 60 70" aria-label="Gingerbread Man Power-Up">
+              <circle cx="30" cy="16" r="11" fill="#b5743c" stroke="#7c4a1e" stroke-width="2"/>
+              <rect x="20" y="26" width="20" height="22" rx="6" fill="#b5743c" stroke="#7c4a1e" stroke-width="2"/>
+              <rect x="8" y="28" width="44" height="8" rx="4" fill="#b5743c" stroke="#7c4a1e" stroke-width="2"/>
+              <rect x="19" y="45" width="8" height="17" rx="4" fill="#b5743c" stroke="#7c4a1e" stroke-width="2"/>
+              <rect x="33" y="45" width="8" height="17" rx="4" fill="#b5743c" stroke="#7c4a1e" stroke-width="2"/>
+              <!-- Eyes & Smile -->
+              <circle cx="26" cy="14" r="2" fill="#fff"/>
+              <circle cx="34" cy="14" r="2" fill="#fff"/>
+              <path d="M26 20 Q30 23 34 20" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <!-- Colorful Candy Buttons -->
+              <circle cx="30" cy="31" r="2.2" fill="#ef4444"/>
+              <circle cx="30" cy="37" r="2.2" fill="#eab308"/>
+              <circle cx="30" cy="43" r="2.2" fill="#3b82f6"/>
+            </svg>
+          </div>
+
+          <!-- Red & White Car -->
+          <div class="animate-drive-left-fast">
+            <svg width="110" height="46" viewBox="0 0 120 50" aria-label="Red and White Sports Car">
+              <polygon points="15,10 0,2 0,48 15,40" fill="rgba(254, 240, 138, 0.25)"/>
+              <rect x="108" y="8" width="6" height="34" rx="2" fill="#f8fafc"/>
+              <rect x="14" y="9" width="96" height="32" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+              <rect x="16" y="19" width="92" height="4" fill="#ffffff"/>
+              <rect x="16" y="27" width="92" height="4" fill="#ffffff"/>
+              <path d="M40 13 L56 15 L56 35 L40 37 Z" fill="#1e293b"/>
+              <path d="M84 15 L96 13 L96 37 L84 35 Z" fill="#1e293b"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Center Concrete Median -->
+        <div class="h-5 bg-road-median border-y-2 border-slate-400/50 shadow-inner"></div>
+
+        <!-- Lower 2 Lanes (Cars moving Right) -->
+        <div class="road-lane h-16 flex items-center overflow-hidden">
+          <!-- Orange & White Car -->
+          <div class="animate-drive-right">
+            <svg width="110" height="46" viewBox="0 0 120 50" aria-label="Orange and White Sports Car">
+              <polygon points="105,10 120,2 120,48 105,40" fill="rgba(254, 240, 138, 0.25)"/>
+              <rect x="6" y="8" width="6" height="34" rx="2" fill="#ffffff"/>
+              <rect x="10" y="9" width="96" height="32" rx="10" fill="#ea580c" stroke="#7c2d12" stroke-width="2"/>
+              <rect x="12" y="19" width="92" height="4" fill="#ffffff"/>
+              <rect x="12" y="27" width="92" height="4" fill="#ffffff"/>
+              <path d="M80 13 L64 15 L64 35 L80 37 Z" fill="#1e293b"/>
+              <path d="M36 15 L24 13 L24 37 L36 35 Z" fill="#1e293b"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="road-lane"><div class="road-dashed-line"></div></div>
+
+        <div class="road-lane h-16 flex items-center overflow-hidden">
+          <!-- Yellow & White Car -->
+          <div class="animate-drive-right-fast">
+            <svg width="110" height="46" viewBox="0 0 120 50" aria-label="Yellow and White Sports Car">
+              <polygon points="105,10 120,2 120,48 105,40" fill="rgba(254, 240, 138, 0.25)"/>
+              <rect x="6" y="8" width="6" height="34" rx="2" fill="#fef08a"/>
+              <rect x="10" y="9" width="96" height="32" rx="10" fill="#eab308" stroke="#713f12" stroke-width="2"/>
+              <rect x="12" y="19" width="92" height="4" fill="#ffffff"/>
+              <rect x="12" y="27" width="92" height="4" fill="#ffffff"/>
+              <path d="M80 13 L64 15 L64 35 L80 37 Z" fill="#1e293b"/>
+              <path d="M36 15 L24 13 L24 37 L36 35 Z" fill="#1e293b"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bottom City Rooftops & Starting Frog -->
+        <div class="h-12 city-rooftops-bottom w-full relative flex items-center justify-center">
+          <div class="-mt-4 animate-bounce">
+            <svg width="52" height="52" viewBox="0 0 64 64" aria-label="Player Frog">
+              <!-- Back legs -->
+              <ellipse cx="16" cy="48" rx="7" ry="9" fill="#368524" stroke="#14330c" stroke-width="2.5"/>
+              <ellipse cx="48" cy="48" rx="7" ry="9" fill="#368524" stroke="#14330c" stroke-width="2.5"/>
+              <!-- Main Body -->
+              <ellipse cx="32" cy="40" rx="18" ry="15" fill="#48a832" stroke="#14330c" stroke-width="2.5"/>
+              <ellipse cx="35" cy="43" rx="12" ry="10" fill="#8ce374"/>
+              <!-- Eyes -->
+              <circle cx="24" cy="23" r="7" fill="#48a832" stroke="#14330c" stroke-width="2.5"/>
+              <circle cx="38" cy="23" r="7" fill="#48a832" stroke="#14330c" stroke-width="2.5"/>
+              <circle cx="24" cy="23" r="3.5" fill="#fde047"/>
+              <circle cx="38" cy="23" r="3.5" fill="#fde047"/>
+              <circle cx="24" cy="23" r="1.5" fill="#000"/>
+              <circle cx="38" cy="23" r="1.5" fill="#000"/>
+              <!-- Grumpy Determined Eyebrows & Mouth -->
+              <path d="M17 18 L29 21 M45 18 L33 21" stroke="#14330c" stroke-width="2.8" stroke-linecap="round"/>
+              <path d="M22 33 L27 31 L32 33 L37 31 L42 33" stroke="#14330c" stroke-width="2" fill="none"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to Play & Core Mechanics Grid -->
+  <section id="how-to-play" class="py-16 bg-scool-dark/60 border-y border-purple-500/20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-frog-belly font-mono text-xs uppercase tracking-widest font-bold">Game Rules & Controls</span>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mt-2">How Adam’s Game Works</h2>
+        <p class="text-purple-200 mt-3 text-sm sm:text-base">
+          Simple to learn, thrilling to master. Every crossing pushes your reflexes faster than the last!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Card 1: Arrow Controls -->
+        <div class="arcade-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-purple-600/30 border border-purple-400/40 flex items-center justify-center text-2xl mb-4">
+              ⌨️
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-2">Arrow Key Movement</h3>
+            <p class="text-sm text-purple-200 leading-relaxed mb-5">
+              Use the four <strong class="text-white">Arrow Keys</strong> on your keyboard to hop forward, step back out of danger, or dodge sideways between speeding cars.
+            </p>
+          </div>
+          <!-- Visual Mini Keycaps -->
+          <div class="flex flex-col items-center gap-1.5 pt-2">
+            <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-white shadow">↑</div>
+            <div class="flex gap-1.5">
+              <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-white shadow">←</div>
+              <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-white shadow">↓</div>
+              <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center font-bold text-white shadow">→</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: 3 Lives -->
+        <div class="arcade-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-2xl mb-4">
+              ❤️
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-2">3 Lives Survival</h3>
+            <p class="text-sm text-purple-200 leading-relaxed mb-4">
+              You begin your run with <strong class="text-rose-300 font-mono">lives: 3</strong> displayed in the top-left corner. Getting clipped by a car costs a life—watch both directions carefully!
+            </p>
+          </div>
+          <div class="bg-black/60 border border-slate-700 rounded-xl p-3 font-mono text-sm flex items-center justify-between">
+            <span class="text-white">lives: 3</span>
+            <span class="text-rose-400 tracking-wider">♥ ♥ ♥</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Top Edge Reset & Level Up -->
+        <div class="arcade-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl mb-4">
+              🏆
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-2">Reach the Top Edge</h3>
+            <p class="text-sm text-purple-200 leading-relaxed mb-4">
+              Make it all the way to the <strong class="text-frog-belly">top edge</strong> of the screen! Reaching the top resets your frog back to the start and increases your <strong class="text-white">Level (+1)</strong>.
+            </p>
+          </div>
+          <div class="bg-black/60 border border-slate-700 rounded-xl p-3 font-mono text-sm flex items-center justify-between">
+            <span class="text-white">level: 0 → 1</span>
+            <span class="text-xs bg-frog-main/30 text-frog-belly px-2 py-0.5 rounded">RESET + HARDER</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Escalating Difficulty -->
+        <div class="arcade-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl mb-4">
+              ⚡
+            </div>
+            <h3 class="font-display font-bold text-xl text-white mb-2">Gets Harder Every Level</h3>
+            <p class="text-sm text-purple-200 leading-relaxed mb-4">
+              Every time you level up, the highway becomes more intense! Traffic moves faster and gaps tighten, testing how high of a level you can reach.
+            </p>
+          </div>
+          <div class="bg-black/60 border border-slate-700 rounded-xl p-3 font-mono text-xs text-amber-300 flex items-center justify-between">
+            <span>TRAFFIC SPEED</span>
+            <span>▲▲▲ SCALING</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Special Power-Up Spotlight: Gingerbread Man -->
+  <section id="powerup" class="py-16 relative">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+      <div class="rounded-3xl bg-gradient-to-br from-amber-950/70 via-scool-purple/80 to-scool-dark border-2 border-amber-400/40 p-6 sm:p-10 shadow-2xl">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <!-- Gingerbread SVG Showcase -->
+          <div class="md:col-span-4 flex flex-col items-center justify-center">
+            <div class="relative w-40 h-40 rounded-full bg-amber-500/15 border-2 border-dashed border-amber-400/50 flex items-center justify-center animate-float">
+              <svg width="100" height="115" viewBox="0 0 60 70" aria-label="Gingerbread Man Power-Up Illustration">
+                <circle cx="30" cy="16" r="11" fill="#b5743c" stroke="#5c3310" stroke-width="2"/>
+                <rect x="20" y="26" width="20" height="22" rx="6" fill="#b5743c" stroke="#5c3310" stroke-width="2"/>
+                <rect x="8" y="28" width="44" height="8" rx="4" fill="#b5743c" stroke="#5c3310" stroke-width="2"/>
+                <rect x="19" y="45" width="8" height="17" rx="4" fill="#b5743c" stroke="#5c3310" stroke-width="2"/>
+                <rect x="33" y="45" width="8" height="17" rx="4" fill="#b5743c" stroke="#5c3310" stroke-width="2"/>
+                <!-- Icing Details -->
+                <path d="M12 29 Q14 32 12 35" stroke="#fff" stroke-width="1.5" fill="none"/>
+                <path d="M48 29 Q46 32 48 35" stroke="#fff" stroke-width="1.5" fill="none"/>
+                <circle cx="26" cy="14" r="2.2" fill="#fff"/>
+                <circle cx="34" cy="14" r="2.2" fill="#fff"/>
+                <circle cx="26" cy="14" r="1" fill="#1e293b"/>
+                <circle cx="34" cy="14" r="1" fill="#1e293b"/>
+                <path d="M25 20 Q30 24 35 20" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <!-- Candy Buttons -->
+                <circle cx="30" cy="31" r="2.4" fill="#ef4444"/>
+                <circle cx="30" cy="37" r="2.4" fill="#fde047"/>
+                <circle cx="30" cy="43" r="2.4" fill="#38bdf8"/>
+              </svg>
+            </div>
+            <span class="mt-3 font-mono text-xs uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full">
+              Random Spawn • Each Level
+            </span>
+          </div>
+
+          <!-- Explanation -->
+          <div class="md:col-span-8 text-center md:text-left">
+            <div class="inline-flex items-center gap-2 text-amber-300 font-display font-bold text-sm uppercase tracking-wider mb-2">
+              <span>🍪 Secret Highway Power-Up</span>
+            </div>
+            <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-4">
+              The Gingerbread Man Speed Boost!
+            </h2>
+            <p class="text-purple-100 text-base leading-relaxed mb-6">
+              Keep your eyes peeled! On every single level, a <strong class="text-amber-300">Gingerbread Man</strong> spawns at a random spot somewhere across the road. If you guide your frog over it to pick it up, you instantly unlock a <strong class="text-frog-belly">Speed Boost</strong>!
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-black/35 border border-amber-500/25 rounded-xl p-4">
+                <h4 class="font-display font-bold text-amber-300 text-base mb-1">🎲 Unpredictable Locations</h4>
+                <p class="text-xs sm:text-sm text-purple-200">
+                  Because it spawns randomly each level, no two crossings are ever the exact same route.
+                </p>
+              </div>
+              <div class="bg-black/35 border border-emerald-500/25 rounded-xl p-4">
+                <h4 class="font-display font-bold text-frog-belly text-base mb-1">💨 Zip Past Fast Lanes</h4>
+                <p class="text-xs sm:text-sm text-purple-200">
+                  Use your boosted movement speed to dart through narrow openings on higher levels!
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Mini-Simulator ("Test Adam's Controls & Speed Boost") -->
+  <section id="mini-demo" class="py-16 bg-scool-dark/70 border-y border-purple-500/20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+      <div class="text-center mb-8">
+        <span class="text-cyan-300 font-mono text-xs uppercase tracking-widest font-bold">Interactive Preview</span>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mt-1">Test the Frog & Speed Boost</h2>
+        <p class="text-purple-200 text-sm sm:text-base mt-2">
+          Use your <strong class="text-white">Arrow Keys</strong> (or tap the buttons below) to cross the road, grab the Gingerbread Man for a Speed Boost, and reach the top edge!
+        </p>
+      </div>
+
+      <!-- Playable Canvas Container -->
+      <div class="rounded-2xl overflow-hidden border-4 border-scool-purple bg-road-asphalt shadow-2xl">
+        <!-- HUD Bar -->
+        <div class="bg-scool-purple px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono">
+          <div class="flex items-center gap-3">
+            <span class="bg-black/80 text-white px-3 py-1 rounded">lives: <strong id="demo-lives" class="text-rose-400">3</strong></span>
+            <span class="bg-black/80 text-white px-3 py-1 rounded">level: <strong id="demo-level" class="text-frog-belly">0</strong></span>
+          </div>
+          <div id="demo-status" class="text-amber-300 font-semibold">
+            Grab the Gingerbread Man for Speed Boost!
+          </div>
+          <button id="demo-reset-btn" type="button" class="bg-purple-800 hover:bg-purple-700 text-white px-3 py-1 rounded border border-purple-400/30 transition">
+            Reset Demo
+          </button>
+        </div>
+
+        <!-- Responsive Canvas Wrapper -->
+        <div id="canvas-wrapper" class="w-full h-[340px] sm:h-[380px] relative select-none">
+          <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+        </div>
+
+        <!-- On-Screen Touch / Click Arrow Pad (Outside Canvas) -->
+        <div class="bg-scool-dark p-4 border-t border-purple-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs text-purple-200 text-center sm:text-left">
+            <p class="font-semibold text-white">Controls: Arrow Keys (↑ ↓ ← →) or Tap Pad</p>
+            <p>Reach the top city edge to reset & increase level!</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" data-dir="left" aria-label="Move Left" class="dpad-btn keycap w-12 h-12 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold text-xl flex items-center justify-center">←</button>
+            <div class="flex flex-col gap-2">
+              <button type="button" data-dir="up" aria-label="Move Up" class="dpad-btn keycap w-12 h-12 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold text-xl flex items-center justify-center">↑</button>
+              <button type="button" data-dir="down" aria-label="Move Down" class="dpad-btn keycap w-12 h-12 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold text-xl flex items-center justify-center">↓</button>
+            </div>
+            <button type="button" data-dir="right" aria-label="Move Right" class="dpad-btn keycap w-12 h-12 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold text-xl flex items-center justify-center">→</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA right beneath simulator to play the real Scoolcode version -->
+      <div class="mt-6 text-center">
+        <a href="https://scoolcode.com/ide/6adc987b32eae22ee0fd05d3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6adc987b32eae22ee0fd05d3"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="inline-flex items-center gap-2 text-frog-belly hover:text-white font-display font-bold text-base underline underline-offset-4 transition">
+          <span>Want to play the real thing? Open Adam's full Scoolcode game →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Traffic Hazard Guide (The 4 Cars from the Screenshot) -->
+  <section id="traffic" class="py-16">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-rose-400 font-mono text-xs uppercase tracking-widest font-bold">Highway Roster</span>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mt-2">Watch Out for These 4 Racers</h2>
+        <p class="text-purple-200 mt-3 text-sm sm:text-base">
+          Four lanes of custom racing cars patrol the street—two lanes heading west (left) and two lanes heading east (right).
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Car 1 -->
+        <div class="arcade-card rounded-2xl p-5 text-center">
+          <div class="h-24 rounded-xl bg-road-asphalt flex items-center justify-center mb-4 border border-slate-600">
+            <svg width="110" height="46" viewBox="0 0 120 50">
+              <polygon points="15,10 0,2 0,48 15,40" fill="rgba(254, 240, 138, 0.3)"/>
+              <rect x="108" y="8" width="6" height="34" rx="2" fill="#f97316"/>
+              <rect x="14" y="9" width="96" height="32" rx="10" fill="#18181b"/>
+              <rect x="16" y="19" width="92" height="4" fill="#ea580c"/>
+              <rect x="16" y="27" width="92" height="4" fill="#ea580c"/>
+              <path d="M40 13 L56 15 L56 35 L40 37 Z" fill="#334155"/>
+            </svg>
+          </div>
+          <span class="inline-block text-xs font-mono bg-orange-500/20 text-orange-300 px-2.5 py-0.5 rounded-full mb-2">Lane 1 • Moves Left ←</span>
+          <h3 class="font-display font-bold text-lg text-white">Midnight Interceptor</h3>
+          <p class="text-xs text-purple-200 mt-1">Sleek black body with fiery orange racing stripes on the top lane.</p>
+        </div>
+
+        <!-- Car 2 -->
+        <div class="arcade-card rounded-2xl p-5 text-center">
+          <div class="h-24 rounded-xl bg-road-asphalt flex items-center justify-center mb-4 border border-slate-600">
+            <svg width="110" height="46" viewBox="0 0 120 50">
+              <polygon points="15,10 0,2 0,48 15,40" fill="rgba(254, 240, 138, 0.3)"/>
+              <rect x="108" y="8" width="6" height="34" rx="2" fill="#ffffff"/>
+              <rect x="14" y="9" width="96" height="32" rx="10" fill="#dc2626"/>
+              <rect x="16" y="19" width="92" height="4" fill="#ffffff"/>
+              <rect x="16" y="27" width="92" height="4" fill="#ffffff"/>
+              <path d="M40 13 L56 15 L56 35 L40 37 Z" fill="#1e293b"/>
+            </svg>
+          </div>
+          <span class="inline-block text-xs font-mono bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full mb-2">Lane 2 • Moves Left ←</span>
+          <h3 class="font-display font-bold text-lg text-white">Crimson Cruiser</h3>
+          <p class="text-xs text-purple-200 mt-1">Bright red racer with twin white stripes guarding the upper median.</p>
+        </div>
+
+        <!-- Car 3 -->
+        <div class="arcade-card rounded-2xl p-5 text-center">
+          <div class="h-24 rounded-xl bg-road-asphalt flex items-center justify-center mb-4 border border-slate-600">
+            <svg width="110" height="46" viewBox="0 0 120 50">
+              <polygon points="105,10 120,2 120,48 105,40" fill="rgba(254, 240, 138, 0.3)"/>
+              <rect x="6" y="8" width="6" height="34" rx="2" fill="#ffffff"/>
+              <rect x="10" y="9" width="96" height="32" rx="10" fill="#ea580c"/>
+              <rect x="12" y="19" width="92" height="4" fill="#ffffff"/>
+              <rect x="12" y="27" width="92" height="4" fill="#ffffff"/>
+              <path d="M80 13 L64 15 L64 35 L80 37 Z" fill="#1e293b"/>
+            </svg>
+          </div>
+          <span class="inline-block text-xs font-mono bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full mb-2">Lane 3 • Moves Right →</span>
+          <h3 class="font-display font-bold text-lg text-white">Sunset Striker</h3>
+          <p class="text-xs text-purple-200 mt-1">High-visibility orange coupe charging eastward right below the median.</p>
+        </div>
+
+        <!-- Car 4 -->
+        <div class="arcade-card rounded-2xl p-5 text-center">
+          <div class="h-24 rounded-xl bg-road-asphalt flex items-center justify-center mb-4 border border-slate-600">
+            <svg width="110" height="46" viewBox="0 0 120 50">
+              <polygon points="105,10 120,2 120,48 105,40" fill="rgba(254, 240, 138, 0.3)"/>
+              <rect x="6" y="8" width="6" height="34" rx="2" fill="#fef08a"/>
+              <rect x="10" y="9" width="96" height="32" rx="10" fill="#eab308"/>
+              <rect x="12" y="19" width="92" height="4" fill="#ffffff"/>
+              <rect x="12" y="27" width="92" height="4" fill="#ffffff"/>
+              <path d="M80 13 L64 15 L64 35 L80 37 Z" fill="#1e293b"/>
+            </svg>
+          </div>
+          <span class="inline-block text-xs font-mono bg-yellow-500/20 text-yellow-300 px-2.5 py-0.5 rounded-full mb-2">Lane 4 • Moves Right →</span>
+          <h3 class="font-display font-bold text-lg text-white">Solar Speedster</h3>
+          <p class="text-xs text-purple-200 mt-1">Electric yellow speed machine patrolling the first lane off the sidewalk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final Play Banner & Footer -->
+  <footer class="bg-scool-purple border-t border-purple-400/30 pt-14 pb-10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+      <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-4">
+        Ready to Beat Adam’s High Score?
+      </h2>
+      <p class="text-purple-100 max-w-xl mx-auto mb-8 text-sm sm:text-base">
+        Click the button below to jump straight into the Logiscool Scoolcode project and see how many levels you can conquer with your 3 lives!
+      </p>
+
+      <a href="https://scoolcode.com/ide/6adc987b32eae22ee0fd05d3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6adc987b32eae22ee0fd05d3"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-frog-main to-emerald-500 hover:from-emerald-400 hover:to-frog-main text-white font-display font-bold text-lg sm:text-xl px-9 py-4 rounded-2xl shadow-xl transition-all transform hover:scale-105 active:scale-95">
+        <span>Play Game Now</span>
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </a>
+
+      <div class="mt-12 pt-6 border-t border-purple-400/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-purple-200">
+        <p>
+          Website & Game Created by <strong class="text-white">Adam</strong>
+        </p>
+        <p>
+          Powered by <span class="text-frog-belly font-semibold">Logiscool Scoolcode</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Mini-Game JavaScript -->
+  <script>
+    (function () {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('canvas-wrapper');
+
+      const livesEl = document.getElementById('demo-lives');
+      const levelEl = document.getElementById('demo-level');
+      const statusEl = document.getElementById('demo-status');
+      const resetBtn = document.getElementById('demo-reset-btn');
+
+      // Game state
+      let state = {
+        lives: 3,
+        level: 0,
+        frog: { x: 0.5, y: 0.91, r: 16 }, // normalized 0..1 coordinates
+        boostTimer: 0,
+        gingerbread: { x: 0.62, y: 0.38, active: true },
+        cars: [],
+        gameOver: false
+      };
+
+      function spawnGingerbread() {
+        // Spawn randomly across the 4 road lanes (y between 0.22 and 0.76)
+        state.gingerbread.x = 0.15 + Math.random() * 0.7;
+        state.gingerbread.y = 0.22 + Math.random() * 0.54;
+        state.gingerbread.active = true;
+      }
+
+      function initCars() {
+        const speedMult = 1 + state.level * 0.28;
+        state.cars = [
+          // Lane 1 (top, moves left)
+          { x: 0.2, y: 0.23, w: 76, h: 30, speed: -0.22 * speedMult, color: '#18181b', stripe: '#ea580c', dir: -1 },
+          { x: 0.75, y: 0.23, w: 76, h: 30, speed: -0.22 * speedMult, color: '#18181b', stripe: '#ea580c', dir: -1 },
+          // Lane 2 (upper-mid, moves left)
+          { x: 0.4, y: 0.39, w: 76, h: 30, speed: -0.27 * speedMult, color: '#dc2626', stripe: '#ffffff', dir: -1 },
+          { x: 0.9, y: 0.39, w: 76, h: 30, speed: -0.27 * speedMult, color: '#dc2626', stripe: '#ffffff', dir: -1 },
+          // Lane 3 (lower-mid, moves right)
+          { x: 0.8, y: 0.61, w: 76, h: 30, speed: 0.24 * speedMult, color: '#ea580c', stripe: '#ffffff', dir: 1 },
+          { x: 0.25, y: 0.61, w: 76, h: 30, speed: 0.24 * speedMult, color: '#ea580c', stripe: '#ffffff', dir: 1 },
+          // Lane 4 (bottom, moves right)
+          { x: 0.78, y: 0.77, w: 76, h: 30, speed: 0.30 * speedMult, color: '#eab308', stripe: '#ffffff', dir: 1 },
+          { x: 0.15, y: 0.77, w: 76, h: 30, speed: 0.30 * speedMult, color: '#eab308', stripe: '#ffffff', dir: 1 }
+        ];
+      }
+
+      function resetFrogPosition() {
+        state.frog.x = 0.5;
+        state.frog.y = 0.91;
+      }
+
+      function fullReset() {
+        state.lives = 3;
+        state.level = 0;
+        state.boostTimer = 0;
+        state.gameOver = false;
+        resetFrogPosition();
+        spawnGingerbread();
+        initCars();
+        updateHUD('Grab the Gingerbread Man for Speed Boost!');
+      }
+
+      function updateHUD(msg) {
+        livesEl.textContent = state.lives;
+        levelEl.textContent = state.level;
+        if (msg) statusEl.textContent = msg;
+      }
+
+      function moveFrog(dir) {
+        if (state.gameOver) {
+          fullReset();
+          return;
+        }
+        const stepX = state.boostTimer > 0 ? 0.085 : 0.055;
+        const stepY = state.boostTimer > 0 ? 0.115 : 0.075;
+
+        if (dir === 'up') state.frog.y -= stepY;
+        if (dir === 'down') state.frog.y = Math.min(0.92, state.frog.y + stepY);
+        if (dir === 'left') state.frog.x = Math.max(0.05, state.frog.x - stepX);
+        if (dir === 'right') state.frog.x = Math.min(0.95, state.frog.x + stepX);
+
+        // Check if reached top edge!
+        if (state.frog.y <= 0.11) {
+          state.level += 1;
+          resetFrogPosition();
+          spawnGingerbread();
+          initCars();
+          updateHUD(`Level Up! Welcome to Level ${state.level} (Faster Traffic!)`);
+        }
+      }
+
+      // Keyboard controls (prevent page scroll when interacting with arrows while focused or near demo)
+      window.addEventListener('keydown', (e) => {
+        const keyMap = {
+          ArrowUp: 'up',
+          ArrowDown: 'down',
+          ArrowLeft: 'left',
+          ArrowRight: 'right'
+        };
+        if (keyMap[e.key]) {
+          // Only prevent default scroll if user is scrolled near the demo section
+          const rect = wrapper.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            e.preventDefault();
+            moveFrog(keyMap[e.key]);
+            const btn = document.querySelector(`.dpad-btn[data-dir="${keyMap[e.key]}"]`);
+            if (btn) {
+              btn.classList.add('pressed');
+              setTimeout(() => btn.classList.remove('pressed'), 120);
+            }
+          }
+        }
+      });
+
+      // On-screen button controls
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          moveFrog(btn.getAttribute('data-dir'));
+        });
+      });
+
+      resetBtn.addEventListener('click', fullReset);
+
+      // Resize canvas cleanly
+      function resizeCanvas() {
+        canvas.width = wrapper.clientWidth;
+        canvas.height = wrapper.clientHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // Drawing Helpers
+      function drawBackground(w, h) {
+        // Asphalt
+        ctx.fillStyle = '#3e4656';
+        ctx.fillRect(0, 0, w, h);
+
+        // Top & Bottom Rooftops
+        const roofH = h * 0.13;
+        ctx.fillStyle = '#525866';
+        ctx.fillRect(0, 0, w, roofH);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, roofH - 3, w, 3);
+
+        ctx.fillStyle = '#635c56';
+        ctx.fillRect(0, h - roofH, w, roofH);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, h - roofH, w, 3);
+
+        // Center Concrete Median
+        const medY = h * 0.485;
+        const medH = h * 0.04;
+        ctx.fillStyle = '#5c7273';
+        ctx.fillRect(0, medY, w, medH);
+
+        // Dashed Lane Dividers
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([28, 22]);
+
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.31);
+        ctx.lineTo(w, h * 0.31);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.69);
+        ctx.lineTo(w, h * 0.69);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+      }
+
+      function drawGingerbread(gx, gy) {
+        ctx.save();
+        ctx.translate(gx, gy);
+        // Glow ring
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.fill();
+
+        ctx.fillStyle = '#b5743c';
+        ctx.strokeStyle = '#5c3310';
+        ctx.lineWidth = 1.5;
+
+        // Arms & Legs
+        ctx.fillRect(-13, -3, 26, 5);
+        ctx.fillRect(-6, 5, 5, 10);
+        ctx.fillRect(1, 5, 5, 10);
+        // Torso
+        ctx.fillRect(-6, -5, 12, 12);
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, -10, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Buttons
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-1.5, -2, 3, 3);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-1.5, 2, 3, 3);
+        ctx.restore();
+      }
+
+      function drawCar(car, w, h) {
+        const cx = car.x * w;
+        const cy = car.y * h;
+        const cw = car.w;
+        const ch = car.h;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Headlight beams
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+        ctx.beginPath();
+        if (car.dir === -1) {
+          ctx.moveTo(-cw / 2, -ch / 2 + 4);
+          ctx.lineTo(-cw / 2 - 26, -ch / 2 - 6);
+          ctx.lineTo(-cw / 2 - 26, ch / 2 + 6);
+          ctx.lineTo(-cw / 2, ch / 2 - 4);
+        } else {
+          ctx.moveTo(cw / 2, -ch / 2 + 4);
+          ctx.lineTo(cw / 2 + 26, -ch / 2 - 6);
+          ctx.lineTo(cw / 2 + 26, ch / 2 + 6);
+          ctx.lineTo(cw / 2, ch / 2 - 4);
+        }
+        ctx.fill();
+
+        // Car body
+        ctx.fillStyle = car.color;
+        ctx.beginPath();
+        ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 7);
+        ctx.fill();
+
+        // Stripes
+        ctx.fillStyle = car.stripe;
+        ctx.fillRect(-cw / 2 + 4, -5, cw - 8, 3);
+        ctx.fillRect(-cw / 2 + 4, 2, cw - 8, 3);
+
+        // Windshield
+        ctx.fillStyle = '#1e293b';
+        const wsX = car.dir === -1 ? -cw / 2 + 16 : cw / 2 - 28;
+        ctx.fillRect(wsX, -ch / 2 + 4, 12, ch - 8);
+
+        ctx.restore();
+      }
+
+      function drawFrog(w, h) {
+        const fx = state.frog.x * w;
+        const fy = state.frog.y * h;
+
+        ctx.save();
+        ctx.translate(fx, fy);
+
+        // Speed boost aura
+        if (state.boostTimer > 0) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Body
+        ctx.fillStyle = '#48a832';
+        ctx.strokeStyle = '#14330c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 13, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Belly
+        ctx.fillStyle = '#8ce374';
+        ctx.beginPath();
+        ctx.ellipse(2, 4, 8, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes
+        ctx.fillStyle = '#48a832';
+        ctx.beginPath();
+        ctx.arc(-6, -9, 5, 0, Math.PI * 2);
+        ctx.arc(6, -9, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(-6, -9, 2.5, 0, Math.PI * 2);
+        ctx.arc(6, -9, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      let lastTime = 0;
+      function gameLoop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+        lastTime = timestamp;
+
+        const w = canvas.width;
+        const h = canvas.height;
+
+        if (!state.gameOver) {
+          // Boost countdown
+          if (state.boostTimer > 0) {
+            state.boostTimer -= dt;
+            if (state.boostTimer <= 0) {
+              state.boostTimer = 0;
+              updateHUD(`Level ${state.level} • Watch the traffic!`);
+            }
+          }
+
+          // Update cars
+          state.cars.forEach((car) => {
+            car.x += car.speed * dt;
+            if (car.dir === -1 && car.x < -0.15) car.x = 1.15;
+            if (car.dir === 1 && car.x > 1.15) car.x = -0.15;
+
+            // Collision check with frog
+            const dx = Math.abs(car.x * w - state.frog.x * w);
+            const dy = Math.abs(car.y * h - state.frog.y * h);
+            if (dx < car.w * 0.44 + 8 && dy < car.h * 0.42 + 8) {
+              state.lives -= 1;
+              state.boostTimer = 0;
+              resetFrogPosition();
+              if (state.lives <= 0) {
+                state.lives = 0;
+                state.gameOver = true;
+                updateHUD('Game Over! Press Reset Demo or any Arrow to retry.');
+              } else {
+                updateHUD(`Ouch! ${state.lives} ${state.lives === 1 ? 'life' : 'lives'} remaining!`);
+              }
+            }
+          });
+
+          // Check gingerbread pickup
+          if (state.gingerbread.active) {
+            const gdx = Math.abs(state.gingerbread.x * w - state.frog.x * w);
+            const gdy = Math.abs(state.gingerbread.y * h - state.frog.y * h);
+            if (gdx < 26 && gdy < 26) {
+              state.gingerbread.active = false;
+              state.boostTimer = 6.0;
+              updateHUD('🍪 SPEED BOOST ACTIVATED! Zoom to the top!');
+            }
+          }
+        }
+
+        // Render frame
+        drawBackground(w, h);
+        if (state.gingerbread.active) {
+          drawGingerbread(state.gingerbread.x * w, state.gingerbread.y * h);
+        }
+        state.cars.forEach((car) => drawCar(car, w, h));
+        drawFrog(w, h);
+
+        if (state.gameOver) {
+          ctx.fillStyle = 'rgba(25, 10, 41, 0.8)';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 28px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('OUT OF LIVES!', w / 2, h / 2 - 10);
+          ctx.font = '15px Inter, sans-serif';
+          ctx.fillStyle = '#8ce374';
+          ctx.fillText('Press Reset Demo or any Arrow Key to play again', w / 2, h / 2 + 22);
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        resizeCanvas();
+        fullReset();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
